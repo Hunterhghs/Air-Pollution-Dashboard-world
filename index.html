@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Air Pollution Dashboard Pro</title>
+  <meta name="description" content="Real-time worldwide air quality monitoring dashboard with interactive maps, charts, and city rankings.">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <!-- App CSS -->
+  <link rel="stylesheet" href="css/styles.css">
+
+  <!-- Favicon (inline SVG as data URI) -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>">
+</head>
+<body>
+
+  <!-- ===== Header ===== -->
+  <header class="header">
+    <div class="header-left">
+      <div class="logo">AQ</div>
+      <h1>Air Pollution Dashboard</h1>
+    </div>
+    <div class="header-right">
+      <span id="demoBadge" class="demo-badge">Demo Mode</span>
+      <button id="themeToggle" class="theme-toggle" aria-label="Toggle theme" title="Toggle dark/light theme">
+        <span id="themeIcon">&#9790;</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== Main Content ===== -->
+  <main class="main-content">
+
+    <!-- Search -->
+    <section class="search-section">
+      <div class="search-wrapper">
+        <span class="search-icon">&#128269;</span>
+        <input
+          type="text"
+          id="searchInput"
+          class="search-input"
+          placeholder="Search for a city (e.g., Tokyo, London, Delhi)..."
+          autocomplete="off"
+        >
+        <div id="searchSuggestions" class="search-suggestions"></div>
+      </div>
+      <button id="searchBtn" class="btn-search">Search</button>
+    </section>
+
+    <!-- AQI Hero -->
+    <section id="aqiHero" class="aqi-hero animate-in" style="background: linear-gradient(135deg, #4caf50, #2e7d32);">
+      <div class="aqi-circle">
+        <span class="number" id="heroAqiValue">--</span>
+        <span class="label">AQI</span>
+      </div>
+      <div class="aqi-info">
+        <h2 id="heroLevel">Select a City</h2>
+        <p class="city-name" id="heroCityName">Search above or click a marker on the map</p>
+        <p class="description" id="heroDescription">Real-time air quality data from around the world. Start by searching for a city or clicking on the map.</p>
+      </div>
+    </section>
+
+    <!-- Pollutant Cards -->
+    <section class="stats-row stagger" id="pollutantCards">
+      <div class="stat-card animate-in" data-pollutant="pm25">
+        <div class="label">PM2.5</div>
+        <div class="value"><span id="valPm25">--</span><span class="unit">&micro;g/m&sup3;</span></div>
+        <div class="sub">Fine particles</div>
+      </div>
+      <div class="stat-card animate-in" data-pollutant="pm10">
+        <div class="label">PM10</div>
+        <div class="value"><span id="valPm10">--</span><span class="unit">&micro;g/m&sup3;</span></div>
+        <div class="sub">Coarse particles</div>
+      </div>
+      <div class="stat-card animate-in" data-pollutant="o3">
+        <div class="label">O&#8323; Ozone</div>
+        <div class="value"><span id="valO3">--</span><span class="unit">&micro;g/m&sup3;</span></div>
+        <div class="sub">Ground-level ozone</div>
+      </div>
+      <div class="stat-card animate-in" data-pollutant="no2">
+        <div class="label">NO&#8322;</div>
+        <div class="value"><span id="valNo2">--</span><span class="unit">&micro;g/m&sup3;</span></div>
+        <div class="sub">Nitrogen dioxide</div>
+      </div>
+      <div class="stat-card animate-in" data-pollutant="so2">
+        <div class="label">SO&#8322;</div>
+        <div class="value"><span id="valSo2">--</span><span class="unit">&micro;g/m&sup3;</span></div>
+        <div class="sub">Sulfur dioxide</div>
+      </div>
+      <div class="stat-card animate-in" data-pollutant="co">
+        <div class="label">CO</div>
+        <div class="value"><span id="valCo">--</span><span class="unit">&micro;g/m&sup3;</span></div>
+        <div class="sub">Carbon monoxide</div>
+      </div>
+    </section>
+
+    <!-- Map + Chart -->
+    <section class="grid-2col">
+      <div class="panel map-panel animate-in">
+        <div class="panel-header">
+          <h3><span class="icon">&#127758;</span> World Pollution Map</h3>
+        </div>
+        <div class="panel-body">
+          <div id="map"></div>
+        </div>
+      </div>
+      <div class="panel chart-panel animate-in">
+        <div class="panel-header">
+          <h3><span class="icon">&#128200;</span> 5-Day Trend</h3>
+          <div class="chart-controls">
+            <button class="chart-btn active" data-metric="pm2_5">PM2.5</button>
+            <button class="chart-btn" data-metric="pm10">PM10</button>
+            <button class="chart-btn" data-metric="o3">O&#8323;</button>
+            <button class="chart-btn" data-metric="no2">NO&#8322;</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="chart-container">
+            <canvas id="trendChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AQI Legend -->
+    <section class="panel animate-in">
+      <div class="panel-header">
+        <h3><span class="icon">&#127912;</span> Air Quality Index Scale</h3>
+      </div>
+      <div class="panel-body">
+        <div class="aqi-legend">
+          <div class="legend-item">
+            <div class="legend-color" style="background:#4caf50;"></div>
+            <div class="legend-label">Good</div>
+            <div class="legend-range">0 &ndash; 50</div>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background:#ffeb3b;"></div>
+            <div class="legend-label">Fair</div>
+            <div class="legend-range">51 &ndash; 100</div>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background:#ff9800;"></div>
+            <div class="legend-label">Moderate</div>
+            <div class="legend-range">101 &ndash; 150</div>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background:#f44336;"></div>
+            <div class="legend-label">Poor</div>
+            <div class="legend-range">151 &ndash; 200</div>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background:#9c27b0;"></div>
+            <div class="legend-label">Very Poor</div>
+            <div class="legend-range">201 &ndash; 300</div>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background:#7e0023;"></div>
+            <div class="legend-label">Hazardous</div>
+            <div class="legend-range">301 &ndash; 500</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Top Polluted Cities -->
+    <section class="panel animate-in">
+      <div class="panel-header">
+        <h3><span class="icon">&#127961;</span> Top Polluted Cities</h3>
+      </div>
+      <div class="panel-body">
+        <div class="cities-list" id="topCitiesList">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Pollutant Breakdown -->
+    <section class="panel animate-in" id="pollutantBreakdown" style="display:none;">
+      <div class="panel-header">
+        <h3><span class="icon">&#128300;</span> Pollutant Breakdown &mdash; <span id="breakdownCity">City</span></h3>
+      </div>
+      <div class="panel-body">
+        <div class="pollutant-grid" id="pollutantGrid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <p>Air Pollution Dashboard Pro &mdash; Built with <a href="https://leafletjs.com" target="_blank">Leaflet</a>, <a href="https://www.chartjs.org" target="_blank">Chart.js</a>, and <a href="https://openweathermap.org/api/air-pollution" target="_blank">OpenWeatherMap API</a>.</p>
+    <p style="margin-top:4px;">Data refreshes automatically. Replace the API key in <code>js/app.js</code> to use live data.</p>
+  </footer>
+
+  <!-- Libraries -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- App -->
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
